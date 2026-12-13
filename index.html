@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cây Thông Neon</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&family=Great+Vibes&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; }
+        [hidden] { display: none !important; }
+
+        html {
+            margin: 0;
+            min-height: 100%;
+            background: #02050b;
+            overflow-x: hidden;
+        }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: #02050b;
+            color: #e8f6ff;
+            font-family: "Be Vietnam Pro", "Segoe UI", Arial, sans-serif;
+        }
+
+        /* Khung 16:9: video, chữ và hộp quà đều nằm trong khung này */
+        .khung {
+            position: relative;
+            --u: min(1vw, 1.7778vh);
+            width: min(100vw, 177.78vh);
+            aspect-ratio: 16 / 9;
+            margin: 0 auto;
+        }
+
+        #video_url {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        /* Chữ trên tấm thiệp (bên trái màn hình) */
+        .chu {
+            position: absolute;
+            z-index: 2;
+            left: 6%;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 30%;
+            opacity: 0;
+            transition: opacity 1.6s ease;
+            text-shadow: 0 0 14px rgba(110, 190, 255, 0.55);
+        }
+        body.hien .chu { opacity: 1; }
+
+        .chu-lon {
+            margin: 0 0 0.1em;
+            font-family: "Great Vibes", "Be Vietnam Pro", cursive;
+            font-weight: 400;
+            font-size: clamp(38px, calc(var(--u) * 5.6), 130px);
+            line-height: 1.15;
+            color: #ffffff;
+        }
+        .gui {
+            margin: 0 0 1.1em;
+            font-size: clamp(13px, calc(var(--u) * 1.5), 28px);
+            font-weight: 600;
+            letter-spacing: 0.15em;
+            color: #9fd8ff;
+        }
+        .tieu-de {
+            margin: 0 0 0.5em;
+            font-size: clamp(24px, calc(var(--u) * 3.4), 72px);
+            font-weight: 800;
+            line-height: 1.15;
+            color: #d7f0ff;
+        }
+        .loi {
+            margin: 0 0 0.45em;
+            font-size: clamp(14px, calc(var(--u) * 1.45), 28px);
+            line-height: 1.6;
+            color: #cfe7fb;
+        }
+
+        /* Hộp quà dưới gốc cây */
+        .qua {
+            position: absolute;
+            z-index: 2;
+            left: 50%;
+            top: 89%;
+            transform: translate(-50%, -50%);
+            width: clamp(36px, calc(var(--u) * 5), 72px);
+            height: clamp(36px, calc(var(--u) * 5), 72px);
+            padding: 0;
+            border: 1px solid rgba(160, 225, 255, 0.7);
+            border-radius: 50%;
+            background: rgba(12, 40, 80, 0.45);
+            box-shadow: 0 0 18px rgba(120, 200, 255, 0.55);
+            font-size: clamp(18px, calc(var(--u) * 2.5), 36px);
+            line-height: 1;
+            cursor: pointer;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 1.6s ease, transform 0.2s ease;
+        }
+        body.hien .qua { opacity: 1; pointer-events: auto; }
+        body.hien .qua:hover { transform: translate(-50%, -50%) scale(1.08); }
+
+        /* Câu chúc hiện ra khi bấm hộp quà */
+        .loi-qua {
+            position: absolute;
+            z-index: 2;
+            left: 50%;
+            bottom: 17%;
+            transform: translateX(-50%);
+            width: min(80%, calc(var(--u) * 30));
+            padding: 0.7em 1.1em;
+            border: 1px solid rgba(160, 225, 255, 0.5);
+            border-radius: 16px;
+            background: rgba(5, 18, 40, 0.8);
+            text-align: center;
+            font-size: clamp(14px, calc(var(--u) * 1.6), 30px);
+            line-height: 1.5;
+            animation: hien-dan 0.5s ease;
+        }
+        @keyframes hien-dan {
+            from { opacity: 0; transform: translate(-50%, 8px); }
+            to   { opacity: 1; transform: translate(-50%, 0); }
+        }
+
+        /* Nút nhạc (chỉ hiện khi có file nhạc) */
+        .nhac {
+            position: fixed;
+            top: 14px;
+            right: 14px;
+            z-index: 10;
+            padding: 8px 16px;
+            border: 1px solid rgba(160, 225, 255, 0.6);
+            border-radius: 999px;
+            background: rgba(5, 18, 40, 0.6);
+            color: #e8f6ff;
+            font: inherit;
+            font-size: 14px;
+            cursor: pointer;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 1s ease;
+        }
+        body.hien.co-nhac .nhac { opacity: 1; pointer-events: auto; }
+
+        /* Điện thoại (màn dọc): chữ nằm dưới video, kéo xuống để đọc */
+        @media (orientation: portrait) {
+            .chu {
+                top: calc(100% + 24px);
+                left: 0;
+                right: 0;
+                width: auto;
+                padding: 0 24px 48px;
+                transform: none;
+                text-align: center;
+            }
+            .chu-lon { font-size: 40px; }
+            .gui { font-size: 14px; }
+            .tieu-de { font-size: 28px; }
+            .loi { font-size: 16px; }
+            .qua { width: 40px; height: 40px; font-size: 20px; }
+            .loi-qua { width: 84%; bottom: 16%; font-size: 15px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="khung">
+        <video id="video_url" src="./assets/1.mp4" muted autoplay playsinline preload="auto"></video>
+
+        <div class="chu">
+            <p class="chu-lon" id="chu-lon"></p>
+            <p class="gui" id="gui"></p>
+            <h1 class="tieu-de" id="tieu-de"></h1>
+            <div id="loi-chuc"></div>
+        </div>
+
+        <button class="qua" id="qua" type="button" aria-label="Mở quà">🎁</button>
+        <div class="loi-qua" id="loi-qua" hidden></div>
+    </div>
+
+    <button class="nhac" id="nhac" type="button">Bật nhạc</button>
+    <audio id="nhac-audio" preload="metadata"></audio>
+
+    <!-- Toàn bộ chữ, tên tab, câu chúc và tên file nhạc lấy từ noi-dung.js -->
+    <script src="noi-dung.js"></script>
+    <!-- Hiệu ứng tuyết rơi: cài đặt nằm ở đầu file tuyet.js -->
+    <script src="tuyet.js"></script>
+    <script>
+        (function () {
+            var C = window.NOI_DUNG || {};
+            var body = document.body;
+
+            // true: chữ hiện dần sau khi video chạy xong (giữ hình cuối)
+            // false: chữ hiện ngay từ đầu
+            var HIEN_SAU_VIDEO = true;
+
+            // 1. Tên trên tab trình duyệt
+            document.title = C.tenTab || "Giáng Sinh";
+
+            // 2. Đổ chữ vào trang
+            function gan(id, noiDung) {
+                var el = document.getElementById(id);
+                if (noiDung) el.textContent = noiDung;
+                else el.hidden = true;
+            }
+            gan("chu-lon", C.chuLon);
+            gan("gui", C.guiToi);
+            gan("tieu-de", C.tieuDe);
+
+            var khoiLoi = document.getElementById("loi-chuc");
+            (Array.isArray(C.loiChuc) ? C.loiChuc : []).filter(Boolean).forEach(function (dong) {
+                var p = document.createElement("p");
+                p.className = "loi";
+                p.textContent = dong;
+                khoiLoi.appendChild(p);
+            });
+
+            // 3. Chữ, hộp quà, nút nhạc hiện ra sau khi video chạy xong
+            var daHien = false;
+            function hienNoiDung() {
+                if (daHien) return;
+                daHien = true;
+                body.classList.add("hien");
+            }
+            var video = document.getElementById("video_url");
+            if (HIEN_SAU_VIDEO) {
+                video.addEventListener("ended", hienNoiDung);
+                video.addEventListener("error", hienNoiDung);
+                setTimeout(hienNoiDung, 15000); // phòng khi video không chạy hết
+            } else {
+                hienNoiDung();
+            }
+
+            // 4. Hộp quà: mỗi lần bấm hiện một câu chúc (không trùng câu vừa rồi)
+            var dsChuc = Array.isArray(C.chucKhiMoQua) ? C.chucKhiMoQua.filter(Boolean) : [];
+            var nutQua = document.getElementById("qua");
+            var boLoi = document.getElementById("loi-qua");
+            var chiSoCu = -1;
+            var hengGio = null;
+
+            if (dsChuc.length === 0) {
+                nutQua.hidden = true;
+            } else {
+                nutQua.addEventListener("click", function () {
+                    var i;
+                    do {
+                        i = Math.floor(Math.random() * dsChuc.length);
+                    } while (dsChuc.length > 1 && i === chiSoCu);
+                    chiSoCu = i;
+
+                    boLoi.textContent = dsChuc[i];
+                    boLoi.hidden = false;
+                    clearTimeout(hengGio);
+                    hengGio = setTimeout(function () { boLoi.hidden = true; }, 5000);
+                });
+            }
+
+            // 5. Nhạc nền: chỉ hiện nút khi tìm thấy file nhạc
+            var tenNhac = String(C.nhac || "").trim();
+            var nutNhac = document.getElementById("nhac");
+            var nhac = document.getElementById("nhac-audio");
+
+            function capNhatNutNhac() {
+                nutNhac.textContent = nhac.paused ? "▶ Bật nhạc" : "❚❚ Tắt nhạc";
+            }
+
+            // Trình duyệt chỉ cho nhạc CÓ TIẾNG bật sau khi người xem chạm vào trang.
+            // Nên nhạc tự bật ở lần chạm đầu tiên, bất kỳ đâu trên màn hình.
+            var suKienCham = ["pointerdown", "keydown", "touchend"];
+
+            function ngungChoCham() {
+                suKienCham.forEach(function (ten) {
+                    document.removeEventListener(ten, batNhacKhiCham, true);
+                });
+            }
+
+            function batNhacKhiCham(e) {
+                // Chạm vào chính nút nhạc thì nút tự xử lý
+                if (e && e.target && e.target.closest && e.target.closest("#nhac")) return;
+                if (!nhac.paused) { ngungChoCham(); return; }
+                nhac.play().then(function () {
+                    ngungChoCham();
+                    capNhatNutNhac();
+                }, function () {
+                    capNhatNutNhac();
+                });
+            }
+
+            if (tenNhac) {
+                nhac.loop = true;
+                nhac.src = tenNhac;
+
+                nhac.addEventListener("loadedmetadata", function () {
+                    body.classList.add("co-nhac");
+                    capNhatNutNhac();
+                });
+                nhac.addEventListener("error", function () {
+                    body.classList.remove("co-nhac");
+                    ngungChoCham();
+                });
+                nhac.addEventListener("play", capNhatNutNhac);
+                nhac.addEventListener("pause", capNhatNutNhac);
+
+                suKienCham.forEach(function (ten) {
+                    document.addEventListener(ten, batNhacKhiCham, true);
+                });
+
+                // Nút bật/tắt nhạc bằng tay
+                nutNhac.addEventListener("click", function () {
+                    ngungChoCham();
+                    if (nhac.paused) nhac.play().catch(function () {});
+                    else nhac.pause();
+                });
+            }
+        })();
+    </script>
+</body>
+</html>
